@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  phone         String         @unique
+  password      String
+  role          Role           @default(CLIENT)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  driverProfile DriverProfile?
+  ridesAsClient Ride[]         @relation("RideClient")
+  ridesAsDriver Ride[]         @relation("RideDriver")
+}
+
+enum Role {
+  CLIENT
+  DRIVER
+}
+
+model DriverProfile {
+  id                String       @id @default(cuid())
+  userId            String       @unique
+  user              User         @relation(fields: [userId], references: [id])
+  vehicleType       VehicleType
+  plate             String
+  licenseNumber     String
+  carColor          String
+  biFrontImageUrl   String
+  biBackImageUrl    String
+  profileImageUrl   String
+  isVerified        Boolean      @default(false)
+  locationLat       Float?
+  locationLng       Float?
+  updatedAt         DateTime     @updatedAt
+}
+
+enum VehicleType {
+  CAR
+  MOTORCYCLE
+}
+
+model Ride {
+  id                String       @id @default(cuid())
+  clientId          String
+  driverId          String?
+  status            RideStatus   @default(PENDING)
+  originLat         Float
+  originLng         Float
+  destinationLat    Float
+  destinationLng    Float
+  originAddress     String
+  destinationAddress String
+  distanceKm        Float?
+  durationMin       Int?
+  estimatedPrice    Float?
+  actualPrice       Float?
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  shareToken        String       @unique @default(uuid())
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  client            User         @relation("RideClient", fields: [clientId], references: [id])
+  driver            User?        @relation("RideDriver", fields: [driverId], references: [id])
+}
+
+enum RideStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  STARTED
+  COMPLETED
+}
